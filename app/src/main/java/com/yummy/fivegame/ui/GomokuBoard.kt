@@ -8,6 +8,10 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -25,18 +29,35 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val cellSize = 28.dp
     val boardSize = GameViewModel.BOARD_SIZE
     val boardPx = cellSize * boardSize
+    
+    // 认输确认对话框状态
+    var showSurrenderDialog by remember { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("当前玩家: ${if (viewModel.currentPlayer == Player.BLACK) "黑子" else "白子"}")
             Spacer(modifier = Modifier.height(8.dp))
             
-            // 悔棋按钮
-            if (viewModel.canUndo()) {
-                Button(
-                    onClick = { viewModel.requestUndo() },
+            // 悔棋和认输按钮
+            if (viewModel.canUndo() || viewModel.canSurrender()) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
                     modifier = Modifier.padding(horizontal = 16.dp)
                 ) {
-                    Text("悔棋")
+                    if (viewModel.canUndo()) {
+                        Button(onClick = { viewModel.requestUndo() }) {
+                            Text("悔棋")
+                        }
+                    }
+                    if (viewModel.canSurrender()) {
+                        Button(
+                            onClick = { showSurrenderDialog = true },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = androidx.compose.ui.graphics.Color(0xFFD32F2F)
+                            )
+                        ) {
+                            Text("认输")
+                        }
+                    }
                 }
             }
             
@@ -142,6 +163,36 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                     }
                 )
             }
+        }
+        
+        // 认输确认对话框
+        if (showSurrenderDialog) {
+            val currentPlayerName = if (viewModel.currentPlayer == Player.BLACK) "黑子" else "白子"
+            AlertDialog(
+                onDismissRequest = { showSurrenderDialog = false },
+                title = { Text("确认认输") },
+                text = { 
+                    Text("${currentPlayerName}玩家，您确定要认输吗？") 
+                },
+                confirmButton = {
+                    Button(
+                        onClick = { 
+                            viewModel.surrender()
+                            showSurrenderDialog = false
+                        },
+                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                            containerColor = androidx.compose.ui.graphics.Color(0xFFD32F2F)
+                        )
+                    ) {
+                        Text("确认认输")
+                    }
+                },
+                dismissButton = {
+                    Button(onClick = { showSurrenderDialog = false }) {
+                        Text("取消")
+                    }
+                }
+            )
         }
         
         // 悔棋确认对话框

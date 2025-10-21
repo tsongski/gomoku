@@ -105,6 +105,25 @@ class GameViewModel : ViewModel() {
             UndoRequestState.NONE -> null
         }
     }
+    
+    // 认输功能
+    fun surrender() {
+        if (gameResult != GameResult.ONGOING) return
+        
+        // 当前玩家认输，对方获胜
+        gameResult = when (currentPlayer) {
+            Player.BLACK -> GameResult.WHITE_WIN
+            Player.WHITE -> GameResult.BLACK_WIN
+        }
+        
+        // 清除悔棋请求状态
+        undoRequestState = UndoRequestState.NONE
+    }
+    
+    // 检查是否可以认输
+    fun canSurrender(): Boolean {
+        return gameResult == GameResult.ONGOING && moveHistory.isNotEmpty()
+    }
 
     private fun checkWin(x: Int, y: Int): Boolean {
         val target = board[x][y]
