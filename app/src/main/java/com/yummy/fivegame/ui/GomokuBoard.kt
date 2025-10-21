@@ -28,6 +28,18 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("当前玩家: ${if (viewModel.currentPlayer == Player.BLACK) "黑子" else "白子"}")
+            Spacer(modifier = Modifier.height(8.dp))
+            
+            // 悔棋按钮
+            if (viewModel.canUndo()) {
+                Button(
+                    onClick = { viewModel.requestUndo() },
+                    modifier = Modifier.padding(horizontal = 16.dp)
+                ) {
+                    Text("悔棋")
+                }
+            }
+            
             Spacer(modifier = Modifier.height(16.dp))
             Box(
                 modifier = Modifier
@@ -131,6 +143,33 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                 )
             }
         }
+        
+        // 悔棋确认对话框
+        if (viewModel.hasPendingUndoRequest()) {
+            val requestPlayer = viewModel.getUndoRequestPlayer()
+            val currentPlayer = viewModel.currentPlayer
+            val requestPlayerName = if (requestPlayer == Player.BLACK) "黑子" else "白子"
+            val currentPlayerName = if (currentPlayer == Player.BLACK) "黑子" else "白子"
+            
+            AlertDialog(
+                onDismissRequest = { viewModel.rejectUndo() },
+                title = { Text("悔棋请求") },
+                text = { 
+                    Text("${requestPlayerName}玩家请求悔棋，${currentPlayerName}玩家是否同意？") 
+                },
+                confirmButton = {
+                    Button(onClick = { viewModel.acceptUndo() }) {
+                        Text("同意")
+                    }
+                },
+                dismissButton = {
+                    Button(onClick = { viewModel.rejectUndo() }) {
+                        Text("拒绝")
+                    }
+                }
+            )
+        }
+        
         // 胜负弹窗
         if (viewModel.gameResult != GameResult.ONGOING) {
             val msg = when (viewModel.gameResult) {
