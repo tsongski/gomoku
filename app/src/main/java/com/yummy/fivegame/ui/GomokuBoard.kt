@@ -12,12 +12,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
+import android.media.MediaPlayer
+import com.yummy.fivegame.R
 import com.yummy.fivegame.GameViewModel
 import com.yummy.fivegame.GameViewModel.CellState
 import com.yummy.fivegame.GameViewModel.GameResult
@@ -31,9 +35,21 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
     val cellSize = 28.dp
     val boardSize = GameViewModel.BOARD_SIZE
     val boardPx = cellSize * boardSize
-    
+
     // 认输确认对话框状态
     var showSurrenderDialog by remember { mutableStateOf(false) }
+
+    // 落子声音
+    val context = LocalContext.current
+    val stonePlayer = remember {
+        // 请在 res/raw 下放置 stone_place.mp3 并命名为 stone_place
+        MediaPlayer.create(context, R.raw.stone_place)
+    }
+    DisposableEffect(Unit) {
+        onDispose {
+            stonePlayer.release()
+        }
+    }
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("当前玩家: ${if (viewModel.currentPlayer == Player.BLACK) "黑子" else "白子"}")
@@ -226,7 +242,17 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
                             // 计算点击位置对应的棋盘坐标
                             val x = ((offset.x - margin) / cellSize + 0.5f).toInt().coerceIn(0, boardSize - 1)
                             val y = ((offset.y - margin) / cellSize + 0.5f).toInt().coerceIn(0, boardSize - 1)
-                            viewModel.play(x, y)
+                            if (viewModel.play(x, y)) {
+                                // 播放落子声音，若正在播放则从头开始
+                                try {
+                                    if (stonePlayer.isPlaying) {
+                                        stonePlayer.seekTo(0)
+                                    }
+                                    stonePlayer.start()
+                                } catch (_: IllegalStateException) {
+                                    // 防止在某些生命周期状态下崩溃
+                                }
+                            }
                         }
                     }
                 )

@@ -27,8 +27,8 @@ class GameViewModel : ViewModel() {
     // 棋步历史记录
     private val moveHistory = mutableListOf<Pair<Int, Int>>()
 
-    fun play(x: Int, y: Int) {
-        if (board[x][y] != CellState.EMPTY || gameResult != GameResult.ONGOING) return
+    fun play(x: Int, y: Int): Boolean {
+        if (board[x][y] != CellState.EMPTY || gameResult != GameResult.ONGOING) return false
         
         // 记录棋步
         moveHistory.add(x to y)
@@ -44,6 +44,7 @@ class GameViewModel : ViewModel() {
         } else {
             currentPlayer = if (currentPlayer == Player.BLACK) Player.WHITE else Player.BLACK
         }
+        return true
     }
 
     fun reset() {
