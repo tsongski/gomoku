@@ -15,6 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 import com.yummy.fivegame.GameViewModel
 import com.yummy.fivegame.GameViewModel.CellState
@@ -65,83 +67,149 @@ fun GomokuBoard(viewModel: GameViewModel, modifier: Modifier = Modifier) {
             Box(
                 modifier = Modifier
                     .size(boardPx)
-                    .background(Color(0xFFFAF8EF))
+                    // 背景色只做兜底，真正的木纹在 Canvas 里画
+                    .background(Color(0xFFF5E6C8))
             ) {
                 Canvas(modifier = Modifier.matchParentSize()) {
                     val cellSize = size.width / (boardSize - 1)
                     val margin = cellSize / 2
+
+                    // ===== 棋盘木质背景 =====
+                    // 柔和的木纹渐变（从浅到稍深的木色）
+                    drawRect(
+                        brush = Brush.linearGradient(
+                            colors = listOf(
+                                Color(0xFFF7E4C5),
+                                Color(0xFFE6C89C),
+                                Color(0xFFF2DFC0)
+                            ),
+                            start = Offset.Zero,
+                            end = Offset(size.width, size.height)
+                        )
+                    )
+
+                    // 轻微横向木纹条纹（低透明度）
+                    val stripeHeight = cellSize / 3f
+                    for (i in 0..(size.height / stripeHeight).toInt()) {
+                        val y = i * stripeHeight
+                        drawRect(
+                            color = Color(0x22D2AE7A),
+                            topLeft = Offset(0f, y),
+                            size = androidx.compose.ui.geometry.Size(size.width, stripeHeight / 4f)
+                        )
+                    }
                     
-                    // 画网格线
+                    // ===== 画网格线（偏棕色，柔和一点）=====
                     for (i in 0 until boardSize) {
                         val x = margin + i * cellSize
                         val y = margin + i * cellSize
                         
                         // 垂直线
                         drawLine(
-                            color = Color.Black,
+                            color = Color(0xFF6F4D2C),
                             start = androidx.compose.ui.geometry.Offset(x, margin),
                             end = androidx.compose.ui.geometry.Offset(x, size.height - margin),
-                            strokeWidth = 1.5f
+                            strokeWidth = 1.2f
                         )
                         
                         // 水平线
                         drawLine(
-                            color = Color.Black,
+                            color = Color(0xFF6F4D2C),
                             start = androidx.compose.ui.geometry.Offset(margin, y),
                             end = androidx.compose.ui.geometry.Offset(size.width - margin, y),
-                            strokeWidth = 1.5f
+                            strokeWidth = 1.2f
                         )
                     }
                     
-                    // 画天元点（中心点）
+                    // ===== 画天元点（中心点）=====
                     val centerX = margin + (boardSize - 1) / 2 * cellSize
                     val centerY = margin + (boardSize - 1) / 2 * cellSize
                     drawCircle(
-                        color = Color.Black,
-                        radius = 10f,
+                        color = Color(0xFF4A3420),
+                        radius = 6f,
                         center = androidx.compose.ui.geometry.Offset(centerX, centerY)
                     )
                     
                     // 画四个角点
-                    val cornerRadius = 2f
-                    drawCircle(Color.Black, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 3 * cellSize, margin + 3 * cellSize))
-                    drawCircle(Color.Black, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 11 * cellSize, margin + 3 * cellSize))
-                    drawCircle(Color.Black, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 3 * cellSize, margin + 11 * cellSize))
-                    drawCircle(Color.Black, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 11 * cellSize, margin + 11 * cellSize))
+                    val cornerRadius = 3f
+                    val starColor = Color(0xFF4A3420)
+                    drawCircle(starColor, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 3 * cellSize, margin + 3 * cellSize))
+                    drawCircle(starColor, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 11 * cellSize, margin + 3 * cellSize))
+                    drawCircle(starColor, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 3 * cellSize, margin + 11 * cellSize))
+                    drawCircle(starColor, radius = cornerRadius, center = androidx.compose.ui.geometry.Offset(margin + 11 * cellSize, margin + 11 * cellSize))
                     
-                    // 画棋子
+                    // 画棋子（偏真实、柔和的高光和阴影立体效果）
                     for (x in 0 until boardSize) {
                         for (y in 0 until boardSize) {
                             val cx = margin + x * cellSize
                             val cy = margin + y * cellSize
+                            val center = Offset(cx, cy)
+                            val radius = cellSize * 0.4f
+                            val shadowOffset = Offset(2.2f, 2.2f)
+
                             when (board[x][y]) {
                                 CellState.BLACK -> {
-                                    // 黑子带阴影效果
+                                    // 棋子阴影（柔和、范围略大）
                                     drawCircle(
-                                        color = Color(0xFF333333),
-                                        radius = cellSize * 0.4f,
-                                        center = androidx.compose.ui.geometry.Offset(cx + 1f, cy + 1f)
+                                        color = Color(0x22000000),
+                                        radius = radius * 1.1f,
+                                        center = center + shadowOffset
+                                    )
+
+                                    // 黑子主体（从偏上方有高光的径向渐变）
+                                    val highlightCenter = Offset(
+                                        x = center.x - radius * 0.35f,
+                                        y = center.y - radius * 0.35f
                                     )
                                     drawCircle(
-                                        color = Color.Black,
-                                        radius = cellSize * 0.4f,
-                                        center = androidx.compose.ui.geometry.Offset(cx, cy)
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                Color(0xFFCCCCCC), // 柔和高光
+                                                Color(0xFF202020)  // 深灰而不是纯黑
+                                            ),
+                                            center = highlightCenter,
+                                            radius = radius * 1.5f
+                                        ),
+                                        radius = radius,
+                                        center = center
                                     )
                                 }
+
                                 CellState.WHITE -> {
-                                    // 白子带边框
+                                    // 棋子阴影
                                     drawCircle(
-                                        color = Color.Black,
-                                        radius = cellSize * 0.4f + 1f,
-                                        center = androidx.compose.ui.geometry.Offset(cx, cy)
+                                        color = Color(0x1A000000),
+                                        radius = radius * 1.06f,
+                                        center = center + shadowOffset
+                                    )
+
+                                    // 白子外圈（淡灰色边框）
+                                    drawCircle(
+                                        color = Color(0xFFB0B0B0),
+                                        radius = radius * 1.02f,
+                                        center = center
+                                    )
+
+                                    // 白子主体（中心偏上的柔和高光）
+                                    val highlightCenter = Offset(
+                                        x = center.x - radius * 0.35f,
+                                        y = center.y - radius * 0.35f
                                     )
                                     drawCircle(
-                                        color = Color.White,
-                                        radius = cellSize * 0.4f,
-                                        center = androidx.compose.ui.geometry.Offset(cx, cy)
+                                        brush = Brush.radialGradient(
+                                            colors = listOf(
+                                                Color(0xFFFFFFFF),
+                                                Color(0xFFDDDDDD)
+                                            ),
+                                            center = highlightCenter,
+                                            radius = radius * 1.4f
+                                        ),
+                                        radius = radius * 0.98f,
+                                        center = center
                                     )
                                 }
-                                else -> {}
+
+                                else -> Unit
                             }
                         }
                     }
